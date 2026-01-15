@@ -1,0 +1,1411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spend Track</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            line-height: 1.5;
+            color: #1a1a1a;
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 30px;
+            padding-top: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            margin-bottom: 50px;
+            color: #2c3e50;
+            font-size: calc(2em + 4px);
+        }
+
+        .section {
+            margin-bottom: 60px;
+            position: relative;
+        }
+
+        .section::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background-color: #e2e8f0;
+        }
+
+        .section-title {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            padding-top: 10px;
+            color: #34495e;
+        }
+
+        #viewSection .section-title,
+        #chartSection .section-title {
+            margin-top: 20px;
+        }
+
+        .upload-area {
+            border: 2px dashed #cbd5e0;
+            border-radius: 6px;
+            padding: 30px;
+            text-align: center;
+            background: #f8f9fa;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .upload-area:hover {
+            border-color: #3498db;
+            background: #ebf5fb;
+        }
+
+        .upload-area input[type="file"] {
+            display: none;
+        }
+
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #c8e6c8;
+            color: black;
+        }
+
+        .btn-primary:hover {
+            background: #a8e6a8;
+        }
+
+        .btn-primary:disabled {
+            background: #a8e6a8;
+            cursor: not-allowed;
+        }
+
+        .btn-pending {
+            background: #e8f5e8;
+            color: black;
+        }
+
+        .btn-pending:hover {
+            background: #d8f0d8;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #7f8c8d;
+        }
+
+        .btn-danger {
+            background: #ffcccc;
+            color: black;
+        }
+
+        .btn-danger:hover {
+            background: #ff9999;
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 12px;
+        }
+
+        .error {
+            background: #fee;
+            border: 1px solid #fcc;
+            color: #c00;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .success {
+            background: #efe;
+            border: 1px solid #cfc;
+            color: #060;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+        }
+
+        .warning {
+            background: #fffbea;
+            border: 1px solid #f5d86f;
+            color: #8b6914;
+            padding: 12px;
+            border-radius: 4px;
+            margin-top: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .month-selector {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+
+        th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e2e8f0;
+            position: sticky;
+            top: 0;
+        }
+
+        td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        input[type="text"], select {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+
+        input[type="text"]:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+        }
+
+        .merchant-input-wrapper {
+            position: relative;
+        }
+
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e0;
+            border-top: none;
+            border-radius: 0 0 4px 4px;
+            max-height: 200px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .autocomplete-dropdown.show {
+            display: block;
+        }
+
+        .autocomplete-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .autocomplete-item:hover {
+            background: #f8f9fa;
+        }
+
+        .autocomplete-item:last-child {
+            border-bottom: none;
+        }
+
+        .table-wrapper {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 20px;
+        }
+
+        .chart-container {
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .chart-unavailable {
+            text-align: center;
+            padding: 40px;
+            color: #7f8c8d;
+        }
+
+        #chartAvailable {
+            display: flex;
+            align-items: flex-start;
+            gap: 30px;
+            justify-content: flex-start;
+        }
+
+        .pie-chart {
+            max-width: 500px;
+            flex-shrink: 0;
+            margin: 0 !important;
+            padding: 0;
+            align-self: flex-start;
+            display: block;
+        }
+
+        .pie-chart canvas {
+            margin: 0;
+            padding: 0;
+            display: block;
+        }
+
+        .legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex-shrink: 0;
+            margin: 0;
+            margin-top: 100px;
+            padding: 0;
+            align-self: flex-start;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 3px;
+        }
+
+        .legend-label {
+            flex: 1;
+        }
+
+        .legend-amount {
+            font-weight: 600;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+
+        .modal-body {
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .radio-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .new-category-input {
+            margin-top: 15px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 6px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            font-size: 24px;
+            font-weight: 600;
+            color: #2c3e50;
+            margin-top: 5px;
+        }
+
+        .amount {
+            text-align: right;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Spend Track</h1>
+
+        <!-- Upload Section -->
+        <div class="section">
+            <div class="section-title">Upload Bank Statement</div>
+            <div class="upload-area" id="uploadArea">
+                <input type="file" id="fileInput" accept=".xlsx,.xls">
+                <p>Click to upload Excel file or drag and drop</p>
+            </div>
+            <div id="uploadMessage"></div>
+        </div>
+
+        <!-- View Section -->
+        <div class="section" id="viewSection" style="display: none;">
+            <div class="section-title">Review & Categorize</div>
+            
+            <div class="controls">
+                <select class="month-selector" id="monthSelector">
+                    <option value="">Select month to view</option>
+                </select>
+                <button class="btn btn-primary" id="saveBtn" disabled>Save Changes</button>
+                <button class="btn btn-danger" id="resetBtn">Reset Month</button>
+                <button class="btn btn-danger" id="clearAllBtn">Clear All Data</button>
+            </div>
+
+            <div id="unsavedWarning" class="warning hidden">
+                <span>⚠️</span>
+                <span>You have unsaved changes</span>
+            </div>
+
+            <div class="stats" id="statsSection" style="display: none;">
+                <div class="stat-card">
+                    <div class="stat-label">Total Withdrawals</div>
+                    <div class="stat-value" id="totalWithdrawals">₹0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Categorized</div>
+                    <div class="stat-value" id="categorizedCount">0 / 0</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Categories Used</div>
+                    <div class="stat-value" id="categoriesUsed">0</div>
+                </div>
+            </div>
+
+            <div class="table-wrapper" id="tableWrapper" style="display: none;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Transaction</th>
+                            <th>Merchant</th>
+                            <th>Category</th>
+                            <th class="amount">Amount</th>
+                            <th>Approve</th>
+                        </tr>
+                    </thead>
+                    <tbody id="transactionsTable"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Chart Section -->
+        <div class="section" id="chartSection" style="display: none;">
+            <div class="section-title">Spending Breakdown</div>
+            <div class="chart-container">
+                <div id="chartUnavailable" class="chart-unavailable">
+                    Complete categorization to view chart
+                </div>
+                <div id="chartAvailable" style="display: none;">
+                    <canvas id="pieChart" class="pie-chart" width="400" height="400"></canvas>
+                    <div class="legend" id="chartLegend"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Override Modal -->
+    <div class="modal" id="overrideModal">
+        <div class="modal-content">
+            <div class="modal-title">Apply Change</div>
+            <div class="modal-body">
+                <p id="overrideQuestion"></p>
+                <div class="radio-group">
+                    <label class="radio-option">
+                        <input type="radio" name="applyScope" value="this" checked>
+                        <span>Only this transaction</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="applyScope" value="merchant">
+                        <span id="merchantScopeLabel">All transactions for this merchant</span>
+                    </label>
+                    <label class="radio-option">
+                        <input type="radio" name="applyScope" value="all">
+                        <span>All uncategorized transactions with this merchant</span>
+                    </label>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="modalCancel">Cancel</button>
+                <button class="btn btn-primary" id="modalApply">Apply</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Category Modal -->
+    <div class="modal" id="newCategoryModal">
+        <div class="modal-content">
+            <div class="modal-title">Create New Category</div>
+            <div class="modal-body">
+                <input type="text" id="newCategoryInput" placeholder="Enter category name" class="new-category-input">
+            </div>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" id="categoryModalCancel">Cancel</button>
+                <button class="btn btn-primary" id="categoryModalCreate">Create</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script>
+        // ========================================
+        // STATE MANAGEMENT
+        // ========================================
+        
+        const STATE = {
+            currentMonth: null,
+            transactions: [],
+            hasUnsavedChanges: false,
+            pendingOverride: null,
+            pendingMerchantNames: {} // Store pending merchant name changes before approval
+        };
+
+        // ========================================
+        // LOCALSTORAGE INTERFACE
+        // ========================================
+
+        const Storage = {
+            MONTHS_KEY: 'spendtrack_months',
+            MERCHANTS_KEY: 'spendtrack_merchants',
+            CATEGORIES_KEY: 'spendtrack_categories',
+            MAX_MONTHS: 6,
+
+            getMonths() {
+                const data = localStorage.getItem(this.MONTHS_KEY);
+                return data ? JSON.parse(data) : {};
+            },
+
+            saveMonth(monthKey, transactions) {
+                const months = this.getMonths();
+                months[monthKey] = {
+                    transactions: transactions,
+                    savedAt: new Date().toISOString()
+                };
+
+                // Keep only last 6 months
+                const monthKeys = Object.keys(months).sort().reverse();
+                const trimmed = {};
+                monthKeys.slice(0, this.MAX_MONTHS).forEach(key => {
+                    trimmed[key] = months[key];
+                });
+
+                localStorage.setItem(this.MONTHS_KEY, JSON.stringify(trimmed));
+            },
+
+            getMonth(monthKey) {
+                const months = this.getMonths();
+                return months[monthKey] || null;
+            },
+
+            deleteMonth(monthKey) {
+                const months = this.getMonths();
+                delete months[monthKey];
+                localStorage.setItem(this.MONTHS_KEY, JSON.stringify(months));
+            },
+
+            getMerchants() {
+                const data = localStorage.getItem(this.MERCHANTS_KEY);
+                return data ? JSON.parse(data) : {};
+            },
+
+            saveMerchant(narration, merchantName, category) {
+                const merchants = this.getMerchants();
+                merchants[narration] = { merchantName, category };
+                localStorage.setItem(this.MERCHANTS_KEY, JSON.stringify(merchants));
+            },
+
+            getAllMerchantNames() {
+                const merchants = this.getMerchants();
+                const merchantNames = new Set();
+                Object.values(merchants).forEach(merchant => {
+                    if (merchant.merchantName && merchant.merchantName.trim()) {
+                        merchantNames.add(merchant.merchantName.trim());
+                    }
+                });
+                return Array.from(merchantNames).sort();
+            },
+
+            getCategories() {
+                const data = localStorage.getItem(this.CATEGORIES_KEY);
+                return data ? JSON.parse(data) : [];
+            },
+
+            saveCategory(categoryName) {
+                const categories = this.getCategories();
+                if (!categories.includes(categoryName)) {
+                    categories.push(categoryName);
+                    localStorage.setItem(this.CATEGORIES_KEY, JSON.stringify(categories));
+                }
+            },
+
+            clearAllData() {
+                localStorage.removeItem(this.MONTHS_KEY);
+                localStorage.removeItem(this.MERCHANTS_KEY);
+                localStorage.removeItem(this.CATEGORIES_KEY);
+            }
+        };
+
+        // ========================================
+        // EXCEL PARSING
+        // ========================================
+
+        const REQUIRED_COLUMNS = [
+            'Date',
+            'Narration',
+            'Chq./Ref.No.',
+            'Value Dt',
+            'Withdrawal Amt.',
+            'Deposit Amt.',
+            'Closing Balance'
+        ];
+
+        // Parse Indian date format (DD/MM/YY or DD/MM/YYYY)
+        function parseIndianDate(dateValue) {
+            // If it's already a Date object, return it
+            if (dateValue instanceof Date) {
+                return dateValue;
+            }
+
+            // If it's a number (Excel serial date), convert it
+            if (typeof dateValue === 'number') {
+                // Excel dates are days since 1900-01-01
+                const excelEpoch = new Date(1899, 11, 30);
+                return new Date(excelEpoch.getTime() + dateValue * 24 * 60 * 60 * 1000);
+            }
+
+            // If it's a string, try to parse it
+            if (typeof dateValue === 'string') {
+                const trimmed = dateValue.trim();
+                
+                // First, try DD/MM/YY or DD/MM/YYYY format (Indian format)
+                const indianMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
+                if (indianMatch) {
+                    const day = parseInt(indianMatch[1], 10);
+                    const month = parseInt(indianMatch[2], 10) - 1; // Month is 0-indexed
+                    let year = parseInt(indianMatch[3], 10);
+                    
+                    // Handle 2-digit years: assume 20xx if year < 50, else 19xx
+                    if (year < 100) {
+                        year = year < 50 ? 2000 + year : 1900 + year;
+                    }
+                    
+                    return new Date(year, month, day);
+                }
+                
+                // Try ISO date string (from localStorage)
+                const isoMatch = trimmed.match(/^\d{4}-\d{2}-\d{2}/);
+                if (isoMatch) {
+                    const parsed = new Date(trimmed);
+                    if (!isNaN(parsed.getTime())) {
+                        return parsed;
+                    }
+                }
+                
+                // Fallback to standard Date parsing
+                const parsed = new Date(trimmed);
+                if (!isNaN(parsed.getTime())) {
+                    return parsed;
+                }
+            }
+
+            // Last resort: try standard Date constructor
+            const fallback = new Date(dateValue);
+            return isNaN(fallback.getTime()) ? new Date() : fallback;
+        }
+
+        function parseExcelFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                
+                reader.onload = (e) => {
+                    try {
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
+
+                        if (rows.length < 2) {
+                            reject('Excel file is empty or has no data rows');
+                            return;
+                        }
+
+                        const headers = rows[0];
+                        
+                        // Strict column validation
+                        for (let i = 0; i < REQUIRED_COLUMNS.length; i++) {
+                            if (headers[i] !== REQUIRED_COLUMNS[i]) {
+                                reject(`Column mismatch at position ${i + 1}. Expected "${REQUIRED_COLUMNS[i]}", found "${headers[i] || 'missing'}"`);
+                                return;
+                            }
+                        }
+
+                        // Parse transactions (only withdrawals)
+                        const transactions = [];
+                        const merchants = Storage.getMerchants();
+
+                        for (let i = 1; i < rows.length; i++) {
+                            const row = rows[i];
+                            const withdrawal = parseFloat(row[4]) || 0;
+                            
+                            if (withdrawal > 0) {
+                                const narration = String(row[1] || '').trim();
+                                const existingMerchant = merchants[narration];
+                                const parsedDate = parseIndianDate(row[0]);
+                                
+                                transactions.push({
+                                    date: parsedDate,
+                                    narration: narration,
+                                    chqRef: row[2],
+                                    valueDt: row[3],
+                                    withdrawal: withdrawal,
+                                    merchantName: existingMerchant ? existingMerchant.merchantName : '',
+                                    category: existingMerchant ? existingMerchant.category : ''
+                                });
+                            }
+                        }
+
+                        if (transactions.length === 0) {
+                            reject('No withdrawal transactions found in the file');
+                            return;
+                        }
+
+                        resolve(transactions);
+                    } catch (error) {
+                        reject('Failed to parse Excel file: ' + error.message);
+                    }
+                };
+
+                reader.onerror = () => reject('Failed to read file');
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function getMonthKey(transactions) {
+            if (transactions.length === 0) return null;
+            
+            const firstDate = parseIndianDate(transactions[0].date);
+            const year = firstDate.getFullYear();
+            const month = String(firstDate.getMonth() + 1).padStart(2, '0');
+            return `${year}-${month}`;
+        }
+
+        // ========================================
+        // UI RENDERING
+        // ========================================
+
+        function showMessage(elementId, message, type) {
+            const el = document.getElementById(elementId);
+            el.innerHTML = `<div class="${type}">${message}</div>`;
+        }
+
+        function clearMessage(elementId) {
+            document.getElementById(elementId).innerHTML = '';
+        }
+
+        function populateMonthSelector() {
+            const months = Storage.getMonths();
+            const selector = document.getElementById('monthSelector');
+            
+            selector.innerHTML = '<option value="">Select month to view</option>';
+            
+            Object.keys(months).sort().reverse().forEach(monthKey => {
+                const option = document.createElement('option');
+                option.value = monthKey;
+                option.textContent = formatMonthKey(monthKey);
+                selector.appendChild(option);
+            });
+        }
+
+        function formatMonthKey(monthKey) {
+            const [year, month] = monthKey.split('-');
+            const date = new Date(year, parseInt(month) - 1);
+            return date.toLocaleDateString('en-US', { year: 'numeric', month: 'long' });
+        }
+
+        function renderTransactions() {
+            const tbody = document.getElementById('transactionsTable');
+            tbody.innerHTML = '';
+
+            STATE.transactions.forEach((txn, index) => {
+                const row = document.createElement('tr');
+                
+                // Get pending merchant name if exists, otherwise use the stored value
+                const merchantValue = STATE.pendingMerchantNames && STATE.pendingMerchantNames[index] !== undefined 
+                    ? STATE.pendingMerchantNames[index] 
+                    : txn.merchantName;
+                
+                // Check if there's a pending change (different from saved value or new value when none exists)
+                const savedValue = txn.merchantName || '';
+                const pendingValue = STATE.pendingMerchantNames && STATE.pendingMerchantNames[index] !== undefined 
+                    ? STATE.pendingMerchantNames[index] 
+                    : '';
+                const hasPendingChange = pendingValue.trim() !== savedValue.trim() && pendingValue.trim() !== '';
+                
+                // Determine button class and text based on pending state
+                const buttonClass = hasPendingChange 
+                    ? 'btn btn-pending btn-small' 
+                    : 'btn btn-primary btn-small';
+                const buttonText = hasPendingChange ? 'Approve' : 'Approved';
+                
+                row.innerHTML = `
+                    <td>${formatDate(txn.date)}</td>
+                    <td>${txn.narration}</td>
+                    <td>
+                        <div class="merchant-input-wrapper">
+                            <input type="text" value="${merchantValue}" data-index="${index}" data-field="merchantName" autocomplete="off">
+                            <div class="autocomplete-dropdown" data-index="${index}"></div>
+                        </div>
+                    </td>
+                    <td>${renderCategorySelect(txn.category, index)}</td>
+                    <td class="amount">₹${Math.round(txn.withdrawal).toLocaleString('en-IN')}</td>
+                    <td><button class="${buttonClass}" data-index="${index}" data-action="approve">${buttonText}</button></td>
+                `;
+                
+                tbody.appendChild(row);
+            });
+
+            updateStats();
+        }
+
+        function formatDate(dateValue) {
+            const date = parseIndianDate(dateValue);
+            return date.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function renderCategorySelect(selectedCategory, index) {
+            const categories = Storage.getCategories();
+            let options = '<option value="">Select category</option>';
+            
+            categories.forEach(cat => {
+                const selected = cat === selectedCategory ? 'selected' : '';
+                options += `<option value="${cat}" ${selected}>${cat}</option>`;
+            });
+            
+            options += '<option value="__new__">+ New Category</option>';
+            
+            return `<select data-index="${index}" data-field="category">${options}</select>`;
+        }
+
+        function updateStats() {
+            const total = STATE.transactions.reduce((sum, txn) => sum + txn.withdrawal, 0);
+            const categorized = STATE.transactions.filter(txn => txn.category).length;
+            const categories = new Set(STATE.transactions.filter(txn => txn.category).map(txn => txn.category));
+
+            document.getElementById('totalWithdrawals').textContent = `₹${Math.round(total).toLocaleString('en-IN')}`;
+            document.getElementById('categorizedCount').textContent = `${categorized} / ${STATE.transactions.length}`;
+            document.getElementById('categoriesUsed').textContent = categories.size;
+
+            updateChart();
+        }
+
+        function markUnsaved() {
+            STATE.hasUnsavedChanges = true;
+            document.getElementById('unsavedWarning').classList.remove('hidden');
+            document.getElementById('saveBtn').disabled = false;
+        }
+
+        function markSaved() {
+            STATE.hasUnsavedChanges = false;
+            document.getElementById('unsavedWarning').classList.add('hidden');
+            document.getElementById('saveBtn').disabled = true;
+        }
+
+        // ========================================
+        // CHART RENDERING
+        // ========================================
+
+        function updateChart() {
+            const allCategorized = STATE.transactions.every(txn => txn.category);
+            const chartUnavailable = document.getElementById('chartUnavailable');
+            const chartAvailable = document.getElementById('chartAvailable');
+
+            if (!allCategorized) {
+                chartUnavailable.style.display = 'block';
+                chartAvailable.style.display = 'none';
+                return;
+            }
+
+            chartUnavailable.style.display = 'none';
+            chartAvailable.style.display = 'flex';
+
+            const categoryTotals = {};
+            STATE.transactions.forEach(txn => {
+                if (!categoryTotals[txn.category]) {
+                    categoryTotals[txn.category] = 0;
+                }
+                categoryTotals[txn.category] += txn.withdrawal;
+            });
+
+            renderPieChart(categoryTotals);
+        }
+
+        function renderPieChart(categoryTotals) {
+            const canvas = document.getElementById('pieChart');
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 150;
+
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const total = Object.values(categoryTotals).reduce((a, b) => a + b, 0);
+            const colors = generateColors(Object.keys(categoryTotals).length);
+            
+            // Sort entries by amount in descending order
+            const sortedEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+            
+            let currentAngle = -Math.PI / 2;
+
+            sortedEntries.forEach(([category, amount], index) => {
+                const sliceAngle = (amount / total) * 2 * Math.PI;
+                
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, currentAngle, currentAngle + sliceAngle);
+                ctx.lineTo(centerX, centerY);
+                ctx.fillStyle = colors[index];
+                ctx.fill();
+                
+                currentAngle += sliceAngle;
+            });
+
+            renderLegend(categoryTotals, colors);
+        }
+
+        function generateColors(count) {
+            const colors = [
+                '#a8d5e2', '#f5a3a3', '#b8e6b8', '#ffd4a3', '#d4b8e6',
+                '#a3e6d4', '#ffc8a3', '#c8c8d8', '#a3d4c8', '#e6b8b8'
+            ];
+            return colors.slice(0, count);
+        }
+
+        function renderLegend(categoryTotals, colors) {
+            const legend = document.getElementById('chartLegend');
+            legend.innerHTML = '';
+
+            // Sort entries by amount in descending order
+            const sortedEntries = Object.entries(categoryTotals).sort((a, b) => b[1] - a[1]);
+
+            sortedEntries.forEach(([category, amount], index) => {
+                const item = document.createElement('div');
+                item.className = 'legend-item';
+                item.innerHTML = `
+                    <div class="legend-color" style="background: ${colors[index]}"></div>
+                    <div class="legend-label">${category}</div>
+                    <div class="legend-amount">₹${Math.round(amount).toLocaleString('en-IN')}</div>
+                `;
+                legend.appendChild(item);
+            });
+        }
+
+        // ========================================
+        // EVENT HANDLERS
+        // ========================================
+
+        document.getElementById('uploadArea').addEventListener('click', () => {
+            document.getElementById('fileInput').click();
+        });
+
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            clearMessage('uploadMessage');
+
+            try {
+                const transactions = await parseExcelFile(file);
+                const monthKey = getMonthKey(transactions);
+
+                if (!monthKey) {
+                    showMessage('uploadMessage', 'Could not determine month from transactions', 'error');
+                    return;
+                }
+
+                Storage.saveMonth(monthKey, transactions);
+                showMessage('uploadMessage', `Successfully imported ${transactions.length} transactions for ${formatMonthKey(monthKey)}`, 'success');
+                
+                populateMonthSelector();
+                document.getElementById('viewSection').style.display = 'block';
+                document.getElementById('chartSection').style.display = 'block';
+                
+                // Auto-select the uploaded month
+                document.getElementById('monthSelector').value = monthKey;
+                loadMonth(monthKey);
+
+            } catch (error) {
+                showMessage('uploadMessage', error, 'error');
+            }
+
+            e.target.value = '';
+        });
+
+        document.getElementById('monthSelector').addEventListener('change', (e) => {
+            if (STATE.hasUnsavedChanges) {
+                if (!confirm('You have unsaved changes. Discard them?')) {
+                    e.target.value = STATE.currentMonth;
+                    return;
+                }
+            }
+
+            const monthKey = e.target.value;
+            if (monthKey) {
+                loadMonth(monthKey);
+            }
+        });
+
+        function loadMonth(monthKey) {
+            const data = Storage.getMonth(monthKey);
+            if (!data) return;
+
+            STATE.currentMonth = monthKey;
+            STATE.transactions = data.transactions;
+            STATE.hasUnsavedChanges = false;
+            STATE.pendingMerchantNames = {}; // Clear pending merchant names when loading a new month
+
+            document.getElementById('statsSection').style.display = 'grid';
+            document.getElementById('tableWrapper').style.display = 'block';
+            
+            renderTransactions();
+            markSaved();
+        }
+
+        document.getElementById('transactionsTable').addEventListener('input', (e) => {
+            const target = e.target;
+            const index = parseInt(target.dataset.index);
+            const field = target.dataset.field;
+
+            // Handle category changes
+            if (field === 'category') {
+                if (target.value === '__new__') {
+                    showNewCategoryModal(index);
+                    return;
+                }
+
+                const oldValue = STATE.transactions[index][field];
+                const newValue = target.value;
+
+                if (oldValue && oldValue !== newValue) {
+                    showOverrideModal(index, field, newValue);
+                } else {
+                    STATE.transactions[index][field] = newValue;
+                    markUnsaved();
+                    updateStats();
+                }
+            }
+            // Handle merchant name changes - just store temporarily, don't trigger popup
+            else if (field === 'merchantName') {
+                const newValue = target.value;
+                // Store in pendingMerchantNames, don't update STATE yet
+                if (!STATE.pendingMerchantNames) {
+                    STATE.pendingMerchantNames = {};
+                }
+                STATE.pendingMerchantNames[index] = newValue;
+                
+                // Update button color and text based on pending state
+                const approveButton = document.querySelector(`button[data-index="${index}"][data-action="approve"]`);
+                if (approveButton) {
+                    const savedValue = STATE.transactions[index].merchantName || '';
+                    const hasPendingChange = newValue.trim() !== savedValue.trim() && newValue.trim() !== '';
+                    if (hasPendingChange) {
+                        approveButton.className = 'btn btn-pending btn-small';
+                        approveButton.textContent = 'Approve';
+                    } else {
+                        approveButton.className = 'btn btn-primary btn-small';
+                        approveButton.textContent = 'Approved';
+                    }
+                }
+                
+                // Show autocomplete suggestions
+                showAutocomplete(index, newValue);
+            }
+        });
+
+        // Autocomplete functionality
+        function showAutocomplete(index, value) {
+            const dropdown = document.querySelector(`.autocomplete-dropdown[data-index="${index}"]`);
+            if (!dropdown) return;
+
+            const input = document.querySelector(`input[data-index="${index}"][data-field="merchantName"]`);
+            if (!input) return;
+
+            const searchTerm = value.trim().toLowerCase();
+            
+            if (searchTerm.length === 0) {
+                dropdown.classList.remove('show');
+                return;
+            }
+
+            const allMerchants = Storage.getAllMerchantNames();
+            const filtered = allMerchants.filter(merchant => 
+                merchant.toLowerCase().includes(searchTerm) && merchant.toLowerCase() !== searchTerm
+            );
+
+            if (filtered.length === 0) {
+                dropdown.classList.remove('show');
+                return;
+            }
+
+            dropdown.innerHTML = '';
+            filtered.slice(0, 10).forEach(merchant => {
+                const item = document.createElement('div');
+                item.className = 'autocomplete-item';
+                item.textContent = merchant;
+                item.addEventListener('click', () => {
+                    input.value = merchant;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                    dropdown.classList.remove('show');
+                    input.focus();
+                });
+                dropdown.appendChild(item);
+            });
+
+            dropdown.classList.add('show');
+        }
+
+        // Handle focus on merchant input
+        document.getElementById('transactionsTable').addEventListener('focusin', (e) => {
+            if (e.target.dataset.field === 'merchantName') {
+                const index = parseInt(e.target.dataset.index);
+                const value = e.target.value;
+                showAutocomplete(index, value);
+            }
+        });
+
+        // Hide autocomplete when clicking outside
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.merchant-input-wrapper')) {
+                document.querySelectorAll('.autocomplete-dropdown').forEach(dropdown => {
+                    dropdown.classList.remove('show');
+                });
+            }
+        });
+
+        // Handle Approve button clicks
+        document.getElementById('transactionsTable').addEventListener('click', (e) => {
+            // Check if the clicked element or its parent is the approve button
+            const approveButton = e.target.closest('[data-action="approve"]');
+            if (approveButton) {
+                const index = parseInt(approveButton.dataset.index);
+                
+                // Get the current input value directly from the input field
+                const merchantInput = document.querySelector(`input[data-index="${index}"][data-field="merchantName"]`);
+                const newValue = merchantInput ? merchantInput.value.trim() : '';
+                
+                // Also check pendingMerchantNames as fallback
+                const pendingValue = STATE.pendingMerchantNames && STATE.pendingMerchantNames[index];
+                const valueToUse = newValue || (pendingValue ? pendingValue.trim() : '');
+                
+                if (!valueToUse) {
+                    // No value to approve
+                    return;
+                }
+
+                const oldValue = STATE.transactions[index].merchantName || '';
+
+                // If there's an old value and it's different, show the override modal
+                if (oldValue && oldValue !== valueToUse) {
+                    showOverrideModal(index, 'merchantName', valueToUse);
+                } else {
+                    // No old value or same value, just apply it directly
+                    STATE.transactions[index].merchantName = valueToUse;
+                    if (STATE.pendingMerchantNames) {
+                        delete STATE.pendingMerchantNames[index];
+                    }
+                    // Update button immediately
+                    approveButton.className = 'btn btn-primary btn-small';
+                    approveButton.textContent = 'Approved';
+                    markUnsaved();
+                    renderTransactions();
+                }
+            }
+        });
+
+        document.getElementById('saveBtn').addEventListener('click', () => {
+            Storage.saveMonth(STATE.currentMonth, STATE.transactions);
+
+            // Update merchant memory
+            STATE.transactions.forEach(txn => {
+                if (txn.merchantName && txn.category) {
+                    Storage.saveMerchant(txn.narration, txn.merchantName, txn.category);
+                }
+            });
+
+            showMessage('uploadMessage', 'Changes saved successfully', 'success');
+            markSaved();
+            
+            setTimeout(() => clearMessage('uploadMessage'), 3000);
+        });
+
+        document.getElementById('resetBtn').addEventListener('click', () => {
+            if (!STATE.currentMonth) return;
+
+            if (confirm(`Are you sure you want to delete all data for ${formatMonthKey(STATE.currentMonth)}? This cannot be undone.`)) {
+                Storage.deleteMonth(STATE.currentMonth);
+                
+                STATE.currentMonth = null;
+                STATE.transactions = [];
+                STATE.hasUnsavedChanges = false;
+
+                document.getElementById('monthSelector').value = '';
+                document.getElementById('statsSection').style.display = 'none';
+                document.getElementById('tableWrapper').style.display = 'none';
+                
+                populateMonthSelector();
+                showMessage('uploadMessage', 'Month data deleted', 'success');
+                
+                setTimeout(() => clearMessage('uploadMessage'), 3000);
+            }
+        });
+
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+            if (confirm('Are you sure you want to clear ALL data? This will delete all months, merchants, and categories. This cannot be undone.')) {
+                Storage.clearAllData();
+                
+                STATE.currentMonth = null;
+                STATE.transactions = [];
+                STATE.hasUnsavedChanges = false;
+
+                document.getElementById('monthSelector').value = '';
+                document.getElementById('statsSection').style.display = 'none';
+                document.getElementById('tableWrapper').style.display = 'none';
+                document.getElementById('viewSection').style.display = 'none';
+                document.getElementById('chartSection').style.display = 'none';
+                
+                populateMonthSelector();
+                showMessage('uploadMessage', 'All data cleared successfully', 'success');
+                
+                setTimeout(() => clearMessage('uploadMessage'), 3000);
+            }
+        });
+
+        // ========================================
+        // OVERRIDE MODAL
+        // ========================================
+
+        function showOverrideModal(index, field, newValue) {
+            STATE.pendingOverride = { index, field, newValue };
+            
+            const transaction = STATE.transactions[index];
+            const fieldLabel = field === 'merchantName' ? 'merchant name' : 'category';
+            
+            document.getElementById('overrideQuestion').textContent = 
+                `You're changing the ${fieldLabel} for "${transaction.narration}". How should this be applied?`;
+            
+            document.getElementById('merchantScopeLabel').textContent = 
+                `All transactions for merchant "${transaction.merchantName || transaction.narration}"`;
+            
+            document.getElementById('overrideModal').classList.add('show');
+        }
+
+        document.getElementById('modalCancel').addEventListener('click', () => {
+            document.getElementById('overrideModal').classList.remove('show');
+            
+            // Clear pending merchant name for this transaction
+            if (STATE.pendingOverride && STATE.pendingOverride.field === 'merchantName') {
+                const { index } = STATE.pendingOverride;
+                if (STATE.pendingMerchantNames) {
+                    delete STATE.pendingMerchantNames[index];
+                }
+            }
+            
+            STATE.pendingOverride = null;
+            renderTransactions(); // Reset the UI
+        });
+
+        document.getElementById('modalApply').addEventListener('click', () => {
+            const scope = document.querySelector('input[name="applyScope"]:checked').value;
+            const { index, field, newValue } = STATE.pendingOverride;
+            const transaction = STATE.transactions[index];
+
+            if (scope === 'this') {
+                STATE.transactions[index][field] = newValue;
+            } else if (scope === 'merchant') {
+                const merchantToMatch = transaction.merchantName || transaction.narration;
+                STATE.transactions.forEach(txn => {
+                    if ((txn.merchantName || txn.narration) === merchantToMatch) {
+                        txn[field] = newValue;
+                    }
+                });
+            } else if (scope === 'all') {
+                const merchantToMatch = transaction.merchantName || transaction.narration;
+                STATE.transactions.forEach(txn => {
+                    if ((txn.merchantName || txn.narration) === merchantToMatch && !txn.category) {
+                        txn[field] = newValue;
+                    }
+                });
+            }
+
+            // Clear pending merchant name if this was a merchant name change
+            if (field === 'merchantName' && STATE.pendingMerchantNames) {
+                delete STATE.pendingMerchantNames[index];
+            }
+
+            markUnsaved();
+            renderTransactions();
+            document.getElementById('overrideModal').classList.remove('show');
+            STATE.pendingOverride = null;
+        });
+
+        // ========================================
+        // NEW CATEGORY MODAL
+        // ========================================
+
+        function showNewCategoryModal(index) {
+            STATE.pendingCategoryIndex = index;
+            document.getElementById('newCategoryInput').value = '';
+            document.getElementById('newCategoryModal').classList.add('show');
+            setTimeout(() => document.getElementById('newCategoryInput').focus(), 100);
+        }
+
+        document.getElementById('categoryModalCancel').addEventListener('click', () => {
+            document.getElementById('newCategoryModal').classList.remove('show');
+            renderTransactions(); // Reset the select
+        });
+
+        document.getElementById('categoryModalCreate').addEventListener('click', () => {
+            const categoryName = document.getElementById('newCategoryInput').value.trim();
+            
+            if (!categoryName) {
+                alert('Please enter a category name');
+                return;
+            }
+
+            Storage.saveCategory(categoryName);
+            STATE.transactions[STATE.pendingCategoryIndex].category = categoryName;
+            
+            markUnsaved();
+            renderTransactions();
+            document.getElementById('newCategoryModal').classList.remove('show');
+        });
+
+        document.getElementById('newCategoryInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('categoryModalCreate').click();
+            }
+        });
+
+        // ========================================
+        // INITIALIZATION
+        // ========================================
+
+        window.addEventListener('beforeunload', (e) => {
+            if (STATE.hasUnsavedChanges) {
+                e.preventDefault();
+                e.returnValue = '';
+            }
+        });
+
+        populateMonthSelector();
+
+        // Show view section if months exist
+        const months = Storage.getMonths();
+        if (Object.keys(months).length > 0) {
+            document.getElementById('viewSection').style.display = 'block';
+            document.getElementById('chartSection').style.display = 'block';
+        }
+    </script>
+</body>
+</html>
