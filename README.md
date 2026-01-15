@@ -10,6 +10,7 @@ A web-based expense tracking application that helps you categorize and analyze y
 - **Visual Analytics**: Interactive pie chart showing spending breakdown by category
 - **Data Persistence**: All data stored locally in browser localStorage
 - **Merchant Memory**: Automatically remembers merchant names and categories for future transactions
+- **Same-Month Prefilling**: Automatically prefills merchant and category for all transactions with matching narration within the same month
 - **Month Management**: Organize transactions by month with easy navigation
 - **Indian Date Format Support**: Handles DD/MM/YY date format from Indian bank statements
 - **Visual Feedback**: Color-coded approve buttons indicate saved vs unsaved states
@@ -42,6 +43,7 @@ Your Excel file must have the following columns in this exact order:
    - Parse the file
    - Extract withdrawal transactions
    - Determine the month from the transaction dates
+   - Prefill merchant names and categories for transactions matching previously saved narrations
    - Display the transactions in a table
 
 ### Categorizing Transactions
@@ -58,6 +60,7 @@ Your Excel file must have the following columns in this exact order:
 3. **Assign Categories**:
    - Select a category from the dropdown in the "Category" column
    - To create a new category, select "+ New Category" from the dropdown
+   - **Same-Month Prefilling**: Once you approve a merchant name and select a category for one transaction, all other transactions in the same month with the same narration will be automatically prefilled with the same merchant and category
 4. **Save Changes**: Click the "Save Changes" button to persist your categorizations
 
 ### Viewing Analytics
@@ -101,11 +104,38 @@ Your Excel file must have the following columns in this exact order:
 - Categories are saved and available for all transactions
 - Categories persist across months
 
+### Same-Month Prefilling
+
+This powerful feature automatically fills in merchant names and categories for transactions within the same month:
+
+- **How It Works**:
+  - When you approve a merchant name AND select a category for a transaction, the system automatically identifies all other transactions in the same month with the same narration
+  - Those transactions are immediately prefilled with the same merchant name and category
+  - Prefilling happens in real-time as you work, not just when you save
+
+- **Example**:
+  - You have 5 transactions with narration "PAYMENT TO AMAZON" in January
+  - You fill in merchant "Amazon" and category "Shopping" for the first transaction
+  - The other 4 transactions are automatically prefilled with "Amazon" and "Shopping"
+
+- **When Prefilling Triggers**:
+  - When you select a category (if merchant is already approved)
+  - When you approve a merchant name (if category is already selected)
+  - When you save changes (final check to ensure all matching transactions are prefilled)
+  - When applying changes via the override modal
+
+- **Important Notes**:
+  - Only works within the same month (doesn't affect other months)
+  - Requires both merchant AND category to be set on at least one transaction
+  - Only prefills transactions that are missing merchant or category (won't overwrite existing data)
+  - Works in real-time - you'll see the prefilled data immediately
+
 ### Data Storage
 
 - **Months**: Up to 6 months of transaction data are stored
-- **Merchants**: Merchant name mappings are stored permanently
+- **Merchants**: Merchant name mappings are stored permanently (by narration → merchant + category)
 - **Categories**: All created categories are stored permanently
+- **Prefilling on Load**: When loading a saved month, transactions are automatically prefilled based on saved merchant+category combinations
 - All data is stored in browser localStorage
 
 ### Statistics

@@ -1024,6 +1024,9 @@
                     return;
                 }
 
+                // Prefill transactions based on saved merchant+category combinations
+                prefillTransactions(transactions);
+
                 Storage.saveMonth(monthKey, transactions);
                 showMessage('uploadMessage', `Successfully imported ${transactions.length} transactions for ${formatMonthKey(monthKey)}`, 'success');
                 
@@ -1056,6 +1059,75 @@
             }
         });
 
+        // Prefill transactions based on saved merchant+category combinations
+        function prefillTransactions(transactionsArray) {
+            const merchants = Storage.getMerchants();
+            let prefilled = false;
+            const transactions = transactionsArray || STATE.transactions;
+
+            transactions.forEach(txn => {
+                // Only prefill if merchant or category is missing
+                if ((!txn.merchantName || !txn.category) && merchants[txn.narration]) {
+                    const saved = merchants[txn.narration];
+                    // Only prefill if we have both merchant and category saved
+                    if (saved.merchantName && saved.category) {
+                        if (!txn.merchantName) {
+                            txn.merchantName = saved.merchantName;
+                            prefilled = true;
+                        }
+                        if (!txn.category) {
+                            txn.category = saved.category;
+                            prefilled = true;
+                        }
+                    }
+                }
+            });
+
+            return prefilled;
+        }
+
+        // Prefill transactions within the same month based on completed transactions
+        function prefillSameMonthTransactions() {
+            if (!STATE.transactions || STATE.transactions.length === 0) return false;
+            
+            let prefilled = false;
+            
+            // Create a map of narration -> {merchantName, category} for completed transactions
+            const completedCombinations = {};
+            STATE.transactions.forEach(txn => {
+                if (txn.merchantName && txn.category && txn.narration) {
+                    // If we already have a combination for this narration, use it
+                    // Otherwise, store this one
+                    if (!completedCombinations[txn.narration]) {
+                        completedCombinations[txn.narration] = {
+                            merchantName: txn.merchantName,
+                            category: txn.category
+                        };
+                    }
+                }
+            });
+
+            // Now prefill all transactions with matching narrations
+            STATE.transactions.forEach(txn => {
+                if (txn.narration && completedCombinations[txn.narration]) {
+                    const combination = completedCombinations[txn.narration];
+                    // Only prefill if merchant or category is missing
+                    if (!txn.merchantName || !txn.category) {
+                        if (!txn.merchantName && combination.merchantName) {
+                            txn.merchantName = combination.merchantName;
+                            prefilled = true;
+                        }
+                        if (!txn.category && combination.category) {
+                            txn.category = combination.category;
+                            prefilled = true;
+                        }
+                    }
+                }
+            });
+
+            return prefilled;
+        }
+
         function loadMonth(monthKey) {
             const data = Storage.getMonth(monthKey);
             if (!data) return;
@@ -1065,11 +1137,22 @@
             STATE.hasUnsavedChanges = false;
             STATE.pendingMerchantNames = {}; // Clear pending merchant names when loading a new month
 
+            // Prefill transactions based on saved merchant+category combinations
+            const wasPrefilled = prefillTransactions();
+            if (wasPrefilled) {
+                // Mark as unsaved if we prefilled anything
+                STATE.hasUnsavedChanges = true;
+            }
+
             document.getElementById('statsSection').style.display = 'grid';
             document.getElementById('tableWrapper').style.display = 'block';
             
             renderTransactions();
-            markSaved();
+            if (wasPrefilled) {
+                markUnsaved();
+            } else {
+                markSaved();
+            }
         }
 
         document.getElementById('transactionsTable').addEventListener('input', (e) => {
@@ -1093,6 +1176,15 @@
                     STATE.transactions[index][field] = newValue;
                     markUnsaved();
                     updateStats();
+                    
+                    // If this transaction now has both merchant and category, prefill others with same narration
+                    const currentTxn = STATE.transactions[index];
+                    if (currentTxn.merchantName && currentTxn.category && currentTxn.narration) {
+                        const wasPrefilled = prefillSameMonthTransactions();
+                        if (wasPrefilled) {
+                            renderTransactions();
+                        }
+                    }
                 }
             }
             // Handle merchant name changes - just store temporarily, don't trigger popup
@@ -1218,22 +1310,45 @@
                     approveButton.className = 'btn btn-primary btn-small';
                     approveButton.textContent = 'Approved';
                     markUnsaved();
-                    renderTransactions();
+                    
+                    // If this transaction now has both merchant and category, prefill others with same narration
+                    const currentTxn = STATE.transactions[index];
+                    if (currentTxn.merchantName && currentTxn.category && currentTxn.narration) {
+                        const wasPrefilled = prefillSameMonthTransactions();
+                        if (wasPrefilled) {
+                            renderTransactions();
+                        } else {
+                            renderTransactions();
+                        }
+                    } else {
+                        renderTransactions();
+                    }
                 }
             }
         });
 
         document.getElementById('saveBtn').addEventListener('click', () => {
-            Storage.saveMonth(STATE.currentMonth, STATE.transactions);
-
-            // Update merchant memory
+            // Update merchant memory first
             STATE.transactions.forEach(txn => {
                 if (txn.merchantName && txn.category) {
                     Storage.saveMerchant(txn.narration, txn.merchantName, txn.category);
                 }
             });
 
-            showMessage('uploadMessage', 'Changes saved successfully', 'success');
+            // Prefill other transactions in the same month with matching narrations
+            const wasPrefilled = prefillSameMonthTransactions();
+            
+            // Save the month (with prefilled data if any)
+            Storage.saveMonth(STATE.currentMonth, STATE.transactions);
+
+            if (wasPrefilled) {
+                // Re-render to show prefilled data
+                renderTransactions();
+                showMessage('uploadMessage', 'Changes saved successfully. Other transactions with matching narrations have been prefilled.', 'success');
+            } else {
+                showMessage('uploadMessage', 'Changes saved successfully', 'success');
+            }
+            
             markSaved();
             
             setTimeout(() => clearMessage('uploadMessage'), 3000);
@@ -1343,6 +1458,9 @@
                 delete STATE.pendingMerchantNames[index];
             }
 
+            // Prefill other transactions in the same month with matching narrations
+            const wasPrefilled = prefillSameMonthTransactions();
+
             markUnsaved();
             renderTransactions();
             document.getElementById('overrideModal').classList.remove('show');
@@ -1375,6 +1493,12 @@
 
             Storage.saveCategory(categoryName);
             STATE.transactions[STATE.pendingCategoryIndex].category = categoryName;
+            
+            // If this transaction now has both merchant and category, prefill others with same narration
+            const currentTxn = STATE.transactions[STATE.pendingCategoryIndex];
+            if (currentTxn.merchantName && currentTxn.category && currentTxn.narration) {
+                const wasPrefilled = prefillSameMonthTransactions();
+            }
             
             markUnsaved();
             renderTransactions();
